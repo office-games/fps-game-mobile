@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FPS 3D Mobile</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+            background: #000;
+            color: white;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+        }
+        
+        #gameContainer {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        /* Crosshair para celular */
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            z-index: 90;
+            pointer-events: none;
+        }
+        
+        .crosshair-dot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background-color: rgba(255, 50, 50, 0.9);
+            border-radius: 50%;
+            top: 9px;
+            left: 9px;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+        
+        /* Controles touch */
+        #movementPad {
+            position: absolute;
+            bottom: 120px;
+            left: 30px;
+            width: 140px;
+            height: 140px;
+            background: rgba(30, 30, 30, 0.6);
+            border-radius: 50%;
+            border: 2px solid rgba(100, 100, 100, 0.8);
+            z-index: 100;
+            touch-action: none;
+        }
+        
+        #movementThumb {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            top: 40px;
+            left: 40px;
+            transition: transform 0.1s;
+        }
+        
+        #lookArea {
+            position: absolute;
+            right: 0;
+            width: 50%;
+            height: 70%;
+            z-index: 80;
+            touch-action: none;
+        }
+        
+        /* Botões de ação */
+        #actionButtons {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 100;
+        }
+        
+        .action-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(30, 30, 30, 0.7);
+            border: 2px solid rgba(100, 100, 100, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            touch-action: manipulation;
+        }
+        
+        .action-btn:active {
+            background: rgba(60, 60, 60, 0.9);
+            transform: scale(0.95);
+        }
+        
+        #shootBtn {
+            background: rgba(200, 50, 50, 0.7);
+            border-color: rgba(255, 100, 100, 0.9);
+        }
+        
+        #shootBtn:active {
+            background: rgba(255, 80, 80, 0.9);
+        }
+        
+        #jumpBtn {
+            background: rgba(50, 150, 200, 0.7);
+            border-color: rgba(100, 200, 255, 0.9);
+        }
+        
+        /* Interface do jogador */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 95;
+        }
+        
+        #healthContainer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 180px;
+            height: 28px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 14px;
+            border: 2px solid #333;
+            overflow: hidden;
+        }
+        
+        #healthBar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(to right, #ff0000, #ff9900, #00ff00);
+            transition: width 0.3s;
+        }
+        
+        #healthText {
+            position: absolute;
+            top: 20px;
+            left: 210px;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        #ammoDisplay {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            font-size: 28px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        #score {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #4CAF50;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        /* Tela de início */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            padding: 20px;
+        }
+        
+        #startScreen h1 {
+            font-size: 2.8rem;
+            color: #4CAF50;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+        
+        #startScreen p {
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ccc;
+            max-width: 90%;
+            line-height: 1.5;
+        }
+        
+        #startButton {
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            background: linear-gradient(to bottom, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            touch-action: manipulation;
+        }
+        
+        #startButton:active {
+            transform: scale(0.98);
+        }
+        
+        .controls-info {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 30px;
+            max-width: 90%;
+        }
+        
+        .controls-info h3 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+        
+        /* Mensagens de feedback */
+        #hitIndicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 85;
+            transition: opacity 0.3s;
+        }
+        
+        .hit-flash {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,0,0,0.3) 0%, rgba(255,0,0,0) 70%);
+        }
+        
+        #messageDisplay {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            color: white;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        /* Performance warning */
+        #performanceWarning {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(255, 100, 100, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            display: none;
+            z-index: 150;
+        }
+        
+        /* Responsividade adicional */
+        @media (max-width: 768px) {
+            #movementPad {
+                width: 120px;
+                height: 120px;
+                bottom: 100px;
+                left: 20px;
+            }
+            
+            #movementThumb {
+                width: 50px;
+                height: 50px;
+                top: 35px;
+                left: 35px;
+            }
+            
+            .action-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 20px;
+            }
+            
+            #healthContainer {
+                width: 150px;
+                height: 24px;
+            }
+            
+            #healthText, #score, #ammoDisplay {
+                font-size: 24px;
+            }
+        }
+        
+        @media (max-height: 600px) {
+            #movementPad {
+                bottom: 80px;
+            }
+            
+            .action-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 18px;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Canvas será inserido aqui pelo Three.js -->
+        
+        <!-- Mira -->
+        <div id="crosshair">
+            <div class="crosshair-dot"></div>
+        </div>
+        
+        <!-- Controles touch -->
+        <div id="movementPad">
+            <div id="movementThumb"></div>
+        </div>
+        
+        <div id="lookArea"></div>
+        
+        <!-- Botões de ação -->
+        <div id="actionButtons">
+            <button id="jumpBtn" class="action-btn">↑</button>
+            <button id="shootBtn" class="action-btn">🔫</button>
+        </div>
+        
+        <!-- HUD -->
+        <div id="hud">
+            <div id="healthContainer">
+                <div id="healthBar"></div>
+            </div>
+            <div id="healthText">100</div>
+            <div id="ammoDisplay">30/90</div>
+            <div id="score">0</div>
+        </div>
+        
+        <!-- Efeitos de hit -->
+        <div id="hitIndicator">
+            <div class="hit-flash"></div>
+        </div>
+        
+        <!-- Mensagens -->
+        <div id="messageDisplay"></div>
+        
+        <!-- Tela de início -->
+        <div id="startScreen">
+            <h1>FPS 3D MOBILE</h1>
+            <p>Use os controles touch para mover, mirar e atirar nos inimigos!</p>
+            
+            <div class="controls-info">
+                <h3>Controles:</h3>
+                <p>• <strong>Joystick esquerdo:</strong> Movimentar</p>
+                <p>• <strong>Arrastar lado direito:</strong> Olhar ao redor</p>
+                <p>• <strong>Botão vermelho:</strong> Atirar</p>
+                <p>• <strong>Botão azul:</strong> Pular</p>
+            </div>
+            
+            <button id="startButton">INICIAR JOGO</button>
+        </div>
+        
+        <!-- Aviso de performance -->
+        <div id="performanceWarning">
+            ⚠️ Se o jogo estiver lento, feche outros apps
+        </div>
+    </div>
+
+    <script>
+        // Verificar se está em dispositivo móvel
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        
+        if (!isMobile) {
+            document.getElementById('startScreen').innerHTML = `
+                <h1>⚠️ DISPOSITIVO NÃO MOBILE</h1>
+                <p>Este jogo foi otimizado para celulares. Para melhor experiência:</p>
+                <p>1. Acesse de um smartphone ou tablet</p>
+                <p>2. Ative o modo desenvolvedor (F12) e simule dispositivo móvel</p>
+                <p>3. Gire a tela para modo paisagem</p>
+                <button id="startButton" onclick="forceStart()">CONTINUAR MESMO ASSIM</button>
+            `;
+        }
+
+        // Elementos da UI
+        const startScreen = document.getElementById('startScreen');
+        const startButton = document.getElementById('startButton');
+        const movementPad = document.getElementById('movementPad');
+        const movementThumb = document.getElementById('movementThumb');
+        const lookArea = document.getElementById('lookArea');
+        const shootBtn = document.getElementById('shootBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+        const healthBar = document.getElementById('healthBar');
+        const healthText = document.getElementById('healthText');
+        const ammoDisplay = document.getElementById('ammoDisplay');
+        const scoreDisplay = document.getElementById('score');
+        const hitIndicator = document.getElementById('hitIndicator');
+        const messageDisplay = document.getElementById('messageDisplay');
+        const crosshair = document.getElementById('crosshair');
+
+        // Variáveis do jogo
+        let scene, camera, renderer;
+        let player, enemies = [];
+        let keys = {};
+        let touchControls = {
+            moveX: 0,
+            moveZ: 0,
+            lookX: 0,
+            lookY: 0,
+            isMoving: false,
+            isLooking: false
+        };
+        
+        let playerStats = {
+            health: 100,
+            maxHealth: 100,
+            ammo: 30,
+            maxAmmo: 90,
+            score: 0,
+            kills: 0
+        };
+        
+        let gameStarted = false;
+        let lastShotTime = 0;
+        const shotDelay = 200; // ms
+
+        // Inicializar Three.js
+        function initThreeJS() {
+            // Criar cena
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0xaaaaaa, 10, 50);
+            
+            // Criar câmera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.y = 1.6; // Altura dos olhos
+            
+            // Criar renderizador otimizado para mobile
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Limitar pixel ratio para performance
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            document.getElementById('gameContainer').appendChild(renderer.domElement);
+            
+            // Adicionar luzes
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 20, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.camera.left = -20;
+            directionalLight.shadow.camera.right = 20;
+            directionalLight.shadow.camera.top = 20;
+            directionalLight.shadow.camera.bottom = -20;
+            scene.add(directionalLight);
+            
+            // Criar jogador (câmera já é o jogador)
+            createPlayer();
+            
+            // Criar cenário
+            createEnvironment();
+            
+            // Criar alguns inimigos
+            for (let i = 0; i < 5; i++) {
+                createEnemy();
+            }
+            
+            // Atualizar HUD
+            updateHUD();
+        }
+
+        function createPlayer() {
+            // A câmera já representa o jogador
+            // Adicionar uma arma simples
+            const gunGeometry = new THREE.BoxGeometry(0.3, 0.1, 0.8);
+            const gunMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+            const gun = new THREE.Mesh(gunGeometry, gunMaterial);
+            gun.position.set(0.3, -0.2, -0.5);
+            camera.add(gun);
+        }
+
+        function createEnvironment() {
+            // Chão
+            const floorGeometry = new THREE.PlaneGeometry(50, 50);
+            const floorMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x3a5f3a,
+                side: THREE.DoubleSide
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+            
+            // Paredes/obstáculos
+            const wallGeometry = new THREE.BoxGeometry(1, 2, 1);
+            const wallMaterial = new THREE.MeshPhongMaterial({ color: 0x8b4513 });
+            
+            for (let i = 0; i < 20; i++) {
+                const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+                wall.position.set(
+                    Math.random() * 40 - 20,
+                    1,
+                    Math.random() * 40 - 20
+                );
+                wall.castShadow = true;
+                wall.receiveShadow = true;
+                scene.add(wall);
+            }
+            
+            // Céu simplificado
+            const skyGeometry = new THREE.SphereGeometry(100, 32, 32);
+            const skyMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x87CEEB,
+                side: THREE.BackSide
+            });
+            const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+            scene.add(sky);
+        }
+
+        function createEnemy() {
+            const enemyGeometry = new THREE.CylinderGeometry(0.3, 0.3, 2, 8);
+            const enemyMaterial = new THREE.MeshPhongMaterial({ color: 0xff0000 });
+            const enemy = new THREE.Mesh(enemyGeometry, enemyMaterial);
+            
+            enemy.position.set(
+                Math.random() * 30 - 15,
+                1,
+                Math.random() * 30 - 15
+            );
+            
+            enemy.castShadow = true;
+            enemy.receiveShadow = true;
+            
+            // Adicionar olhos
+            const eyeGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0xffff00 });
+            
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(0.2, 0.3, 0.3);
+            enemy.add(leftEye);
+            
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(-0.2, 0.3, 0.3);
+            enemy.add(rightEye);
+            
+            // Propriedades do inimigo
+            enemy.userData = {
+                health: 50,
+                speed: 0.02,
+                lastMoveTime: 0,
+                moveDelay: 1000 + Math.random() * 2000
+            };
+            
+            scene.add(enemy);
+            enemies.push(enemy);
+        }
+
+        // Controles touch
+        function setupTouchControls() {
+            let moveTouchId = null;
+            let lookTouchId = null;
+            
+            // Controle de movimento (joystick esquerdo)
+            movementPad.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                if (moveTouchId === null) {
+                    moveTouchId = e.changedTouches[0].identifier;
+                    updateMovementThumb(e.changedTouches[0]);
+                    touchControls.isMoving = true;
+                }
+            }, { passive: false });
+            
+            movementPad.addEventListener('touchmove', function(e) {
+                e.preventDefault();
+                for (let touch of e.changedTouches) {
+                    if (touch.identifier === moveTouchId) {
+                        updateMovementThumb(touch);
+                        break;
+                    }
+                }
+            }, { passive: false });
+            
+            movementPad.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                for (let touch of e.changedTouches) {
+                    if (touch.identifier === moveTouchId) {
+                        moveTouchId = null;
+                        resetMovementThumb();
+                        touchControls.isMoving = false;
+                        touchControls.moveX = 0;
+                        touchControls.moveZ = 0;
+                        break;
+                    }
+                }
+            }, { passive: false });
+            
+            // Controle de olhar (lado direito da tela)
+            lookArea.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                if (lookTouchId === null) {
+                    lookTouchId = e.changedTouches[0].identifier;
+                    touchControls.isLooking = true;
+                }
+            }, { passive: false });
+            
+            lookArea.addEventListener('touchmove', function(e) {
+                e.preventDefault();
+                for (let touch of e.changedTouches) {
+                    if (touch.identifier === lookTouchId) {
+                        const sensitivity = 0.002;
+                        touchControls.lookX += touch.movementX * sensitivity;
+                        touchControls.lookY += touch.movementY * sensitivity;
+                        
+                        // Limitar movimento vertical
+                        touchControls.lookY = Math.max(-Math.PI/2, Math.min(Math.PI/2, touchControls.lookY));
+                        break;
+                    }
+                }
+            }, { passive: false });
+            
+            lookArea.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                for (let touch of e.changedTouches) {
+                    if (touch.identifier === lookTouchId) {
+                        lookTouchId = null;
+                        touchControls.isLooking = false;
+                        break;
+                    }
+                }
+            }, { passive: false });
+            
+            // Botões de ação
+            shootBtn.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                shoot();
+            }, { passive: false });
+            
+            shootBtn.addEventListener('touchmove', function(e) {
+                e.preventDefault();
+            }, { passive: false });
+            
+            jumpBtn.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                jump();
+            }, { passive: false });
+            
+            // Atirar ao tocar na tela (além do botão)
+            document.addEventListener('touchstart', function(e) {
+                if (gameStarted && e.target === renderer.domElement) {
+                    shoot();
+                }
+            });
+        }
+        
+        function updateMovementThumb(touch) {
+            const rect = movementPad.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            let deltaX = touch.clientX - centerX;
+            let deltaY = touch.clientY - centerY;
+            
+            // Limitar ao raio do joystick
+            const radius = rect.width / 2;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            if (distance > radius) {
+                deltaX = (deltaX / distance) * radius;
+                deltaY = (deltaY / distance) * radius;
+            }
+            
+            // Atualizar posição do thumb
+            movementThumb.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+            
+            // Calcular direção do movimento
+            touchControls.moveX = deltaX / radius;
+            touchControls.moveZ = deltaY / radius;
+        }
+        
+        function resetMovementThumb() {
+            movementThumb.style.transform = 'translate(0, 0)';
+        }
+        
+        function jump() {
+            // Simular pulo simples
+            camera.position.y += 0.5;
+            setTimeout(() => {
+                camera.position.y -= 0.5;
+            }, 200);
+        }
+
+        // Sistema de tiro
+        function shoot() {
+            if (!gameStarted) return;
+            
+            const currentTime = Date.now();
+            if (currentTime - lastShotTime < shotDelay) return;
+            
+            if (playerStats.ammo <= 0) {
+                showMessage("SEM MUNIÇÃO!");
+                return;
+            }
+            
+            playerStats.ammo--;
+            lastShotTime = currentTime;
+            
+            // Efeito visual da arma
+            camera.position.y += 0.05;
+            setTimeout(() => camera.position.y -= 0.05, 50);
+            
+            // Efeito de flash na mira
+            crosshair.style.transform = 'translate(-50%, -50%) scale(1.3)';
+            setTimeout(() => {
+                crosshair.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 50);
+            
+            // Verificar acerto
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+            
+            const intersects = raycaster.intersectObjects(enemies);
+            
+            if (intersects.length > 0) {
+                const enemy = intersects[0].object;
+                enemy.userData.health -= 25;
+                
+                // Efeito de hit
+                enemy.material.color.set(0xffffff);
+                setTimeout(() => {
+                    enemy.material.color.set(0xff0000);
+                }, 100);
+                
+                if (enemy.userData.health <= 0) {
+                    // Inimigo morto
+                    scene.remove(enemy);
+                    enemies = enemies.filter(e => e !== enemy);
+                    
+                    playerStats.kills++;
+                    playerStats.score += 100;
+                    
+                    // Criar novo inimigo
+                    setTimeout(createEnemy, 2000);
+                    
+                    showMessage("INIMIGO ELIMINADO! +100");
+                } else {
+                    showMessage("ACERTOU! " + enemy.userData.health + " HP");
+                }
+                
+                updateHUD();
+            }
+            
+            updateHUD();
+        }
+
+        // Atualizar HUD
+        function updateHUD() {
+            const healthPercent = (playerStats.health / playerStats.maxHealth) * 100;
+            healthBar.style.width = healthPercent + '%';
+            healthText.textContent = playerStats.health;
+            
+            // Mudar cor da barra de acordo com a vida
+            if (healthPercent > 60) {
+                healthBar.style.background = 'linear-gradient(to right, #ff0000, #ff9900, #00ff00)';
+            } else if (healthPercent > 30) {
+                healthBar.style.background = 'linear-gradient(to right, #ff0000, #ff9900)';
+            } else {
+                healthBar.style.background = '#ff0000';
+            }
+            
+            ammoDisplay.textContent = `${playerStats.ammo}/${playerStats.maxAmmo}`;
+            scoreDisplay.textContent = playerStats.score;
+        }
+
+        function showMessage(text) {
+            messageDisplay.textContent = text;
+            messageDisplay.style.opacity = 1;
+            
+            setTimeout(() => {
+                messageDisplay.style.opacity = 0;
+            }, 1500);
+        }
+
+        function showHitEffect() {
+            hitIndicator.style.opacity = 1;
+            
+            setTimeout(() => {
+                hitIndicator.style.opacity = 0;
+            }, 300);
+        }
+
+        // Game loop
+        function animate() {
+            if (!gameStarted) return;
+            
+            requestAnimationFrame(animate);
+            
+            // Movimentação do jogador
+            if (touchControls.isMoving) {
+                const moveSpeed = 0.1;
+                const direction = new THREE.Vector3(0, 0, -1);
+                direction.applyEuler(new THREE.Euler(0, camera.rotation.y, 0));
+                
+                camera.position.x += direction.x * touchControls.moveZ * moveSpeed;
+                camera.position.z += direction.z * touchControls.moveZ * moveSpeed;
+                
+                // Movimento lateral
+                const rightDirection = new THREE.Vector3(1, 0, 0);
+                rightDirection.applyEuler(new THREE.Euler(0, camera.rotation.y, 0));
+                
+                camera.position.x += rightDirection.x * touchControls.moveX * moveSpeed;
+                camera.position.z += rightDirection.z * touchControls.moveX * moveSpeed;
+            }
+            
+            // Rotação da câmera (olhar)
+            if (touchControls.isLooking || Math.abs(touchControls.lookX) > 0.001 || Math.abs(touchControls.lookY) > 0.001) {
+                camera.rotation.y = touchControls.lookX;
+                camera.rotation.x = touchControls.lookY;
+                
+                // Suavização
+                touchControls.lookX *= 0.9;
+                touchControls.lookY *= 0.9;
+            }
+            
+            // Atualizar inimigos
+            updateEnemies();
+            
+            // Verificar colisões
+            checkEnemyCollisions();
+            
+            // Renderizar
+            renderer.render(scene, camera);
+        }
+
+        function updateEnemies() {
+            const currentTime = Date.now();
+            
+            enemies.forEach(enemy => {
+                // Movimentação aleatória simples
+                if (currentTime - enemy.userData.lastMoveTime > enemy.userData.moveDelay) {
+                    const angle = Math.random() * Math.PI * 2;
+                    enemy.position.x += Math.sin(angle) * enemy.userData.speed;
+                    enemy.position.z += Math.cos(angle) * enemy.userData.speed;
+                    enemy.userData.lastMoveTime = currentTime;
+                }
+                
+                // Olhar para o jogador
+                enemy.lookAt(camera.position);
+                
+                // Verificar distância para atacar
+                const distance = enemy.position.distanceTo(camera.position);
+                if (distance < 5 && Math.random() < 0.01) {
+                    playerStats.health -= 10;
+                    updateHUD();
+                    showHitEffect();
+                    
+                    if (playerStats.health <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+        }
+
+        function checkEnemyCollisions() {
+            enemies.forEach(enemy => {
+                const distance = enemy.position.distanceTo(camera.position);
+                if (distance < 1.5) {
+                    // Colisão com inimigo
+                    playerStats.health -= 1;
+                    updateHUD();
+                    showHitEffect();
+                    
+                    // Empurrar jogador para trás
+                    const pushDirection = new THREE.Vector3()
+                        .subVectors(camera.position, enemy.position)
+                        .normalize()
+                        .multiplyScalar(0.1);
+                    
+                    camera.position.add(pushDirection);
+                    
+                    if (playerStats.health <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+        }
+
+        function gameOver() {
+            gameStarted = false;
+            showMessage("FIM DE JOGO! Pontuação: " + playerStats.score);
+            
+            setTimeout(() => {
+                startScreen.style.display = 'flex';
+                startScreen.innerHTML = `
+                    <h1>FIM DE JOGO</h1>
+                    <p>Pontuação final: ${playerStats.score}</p>
+                    <p>Inimigos eliminados: ${playerStats.kills}</p>
+                    <button id="restartButton">JOGAR NOVAMENTE</button>
+                `;
+                
+                document.getElementById('restartButton').addEventListener('click', startGame);
+            }, 3000);
+        }
+
+        // Iniciar jogo
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameStarted = true;
+            
+            // Resetar estatísticas
+            playerStats = {
+                health: 100,
+                maxHealth: 100,
+                ammo: 30,
+                maxAmmo: 90,
+                score: 0,
+                kills: 0
+            };
+            
+            // Resetar inimigos
+            enemies.forEach(enemy => scene.remove(enemy));
+            enemies = [];
+            
+            for (let i = 0; i < 5; i++) {
+                createEnemy();
+            }
+            
+            // Resetar posição da câmera
+            camera.position.set(0, 1.6, 0);
+            camera.rotation.set(0, 0, 0);
+            
+            // Resetar controles
+            touchControls = {
+                moveX: 0,
+                moveZ: 0,
+                lookX: 0,
+                lookY: 0,
+                isMoving: false,
+                isLooking: false
+            };
+            
+            updateHUD();
+            animate();
+            
+            showMessage("BOA SORTE!");
+        }
+
+        function forceStart() {
+            startGame();
+        }
+
+        // Inicialização
+        window.addEventListener('load', function() {
+            initThreeJS();
+            setupTouchControls();
+            
+            // Orientação
+            window.addEventListener('resize', function() {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            
+            // Verificar orientação
+            if (window.innerHeight > window.innerWidth) {
+                document.getElementById('performanceWarning').style.display = 'block';
+                document.getElementById('performanceWarning').textContent = '📱 Gire para modo paisagem para melhor experiência';
+            }
+            
+            // Botão de início
+            startButton.addEventListener('click', startGame);
+            
+            // Monitorar performance
+            let frameCount = 0;
+            let lastTime = performance.now();
+            
+            function monitorPerformance() {
+                frameCount++;
+                const currentTime = performance.now();
+                
+                if (currentTime - lastTime >= 1000) {
+                    const fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
+                    
+                    if (fps < 30) {
+                        document.getElementById('performanceWarning').style.display = 'block';
+                        document.getElementById('performanceWarning').textContent = 
+                            `⚠️ FPS BAIXO: ${fps}. Feche outros apps`;
+                    } else {
+                        document.getElementById('performanceWarning').style.display = 'none';
+                    }
+                    
+                    frameCount = 0;
+                    lastTime = currentTime;
+                }
+                
+                requestAnimationFrame(monitorPerformance);
+            }
+            
+            monitorPerformance();
+        });
+
+        // Prevenir ações padrão do navegador
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('touchmove', e => {
+            if (e.target === movementPad || e.target === lookArea) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
